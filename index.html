@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <meta name="description" content="Free online Shepard tone generator: play a note or a chord that seems to rise or fall forever, and watch it turn on a spiral.">
+    <title>Shepard Tone Generator - a sound that rises or falls forever</title>
+    <link rel="canonical" href="https://pteroscillator.github.io/shepard-tone/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="pteroscillator">
+    <meta property="og:title" content="Shepard Tone Generator - a sound that rises or falls forever">
+    <meta property="og:description" content="Free online Shepard tone generator: play a note or a chord that seems to rise or fall forever, and watch it turn on a spiral.">
+    <meta property="og:url" content="https://pteroscillator.github.io/shepard-tone/">
+    <meta property="og:image" content="https://pteroscillator.github.io/img/shepard-tone-share.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="favicon.ico" sizes="32x32">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <style>
+        :root {
+            --bg: #000;
+            --surface: #0a0a0a;
+            --surface-2: #141414;
+            --line: #1a1a1a;
+            --border: #4d4d4d;
+            --border-hover: #999;
+            --text-dim: #808080;
+            --text-mid: #ccc;
+            --text: #fff;
+            --hover-bg: #0d0d0d;
+            --active-bg: #1a1a1a;
+            --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            --edge: 40px;
+            --header-h: 116px; /* edge 40 + 36 tallest item + edge 40 */
+            --panel-top: 84px;  /* edge 40 + 36 + gap 8 */
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font);
+        }
+
+        button, input, select, a {
+            font-family: inherit;
+        }
+
+        button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+            outline: 1px solid var(--text) !important;
+            outline-offset: 2px;
+        }
+
+        /* Header */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            padding: calc(var(--edge) + env(safe-area-inset-top, 0px)) calc(var(--edge) + env(safe-area-inset-right, 0px)) 16px calc(var(--edge) + env(safe-area-inset-left, 0px));
+            background: var(--bg);
+        }
+
+        .page-title {
+            font-size: 11px;
+            font-weight: normal;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-shrink: 0;
+        }
+
+        /* 28px icon, 44px hit area */
+        .menu-btn {
+            display: block;
+            background: none;
+            border: none;
+            padding: 8px;
+            margin: -8px;
+            color: var(--border-hover);
+            cursor: pointer;
+            line-height: 0;
+        }
+
+        .menu-btn:hover,
+        .menu-btn[aria-expanded="true"] {
+            color: var(--text);
+            background: none;
+        }
+
+        .menu-btn svg {
+            display: block;
+        }
+
+        /* Menu panel */
+        .panel {
+            position: fixed;
+            z-index: 101; /* above the header bar */
+            top: calc(var(--panel-top) + env(safe-area-inset-top, 0px));
+            right: calc(var(--edge) + env(safe-area-inset-right, 0px));
+            width: 220px;
+            max-height: calc(100vh - var(--panel-top) - var(--edge));
+            max-height: calc(100dvh - var(--panel-top) - var(--edge) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.95); /* 0.85 elsewhere: darker here for the About text */
+            border: 1px solid var(--line);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .panel[hidden] {
+            display: none;
+        }
+
+        .panel::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .panel::-webkit-scrollbar-thumb {
+            background: var(--border);
+        }
+
+        .qr {
+            display: block;
+            width: 160px;
+            height: 160px;
+            margin: 0 auto;
+        }
+
+        .about {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--text-dim);
+        }
+
+        .version {
+            font-size: 11px;
+            text-align: center;
+            color: var(--text-dim);
+        }
+
+        /* Buttons (they never fade) */
+        .btn,
+        .btn-start,
+        .btn-small {
+            display: inline-block;
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text);
+            text-transform: uppercase;
+            text-decoration: none;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .btn       { padding: 8px 20px; font-size: 12px; letter-spacing: 1px; }
+        .btn-small { padding: 4px 8px;  font-size: 11px; letter-spacing: 1px; }
+        .btn-start { width: 104px; height: 36px; padding: 0; font-size: 14px; letter-spacing: 2px; background: var(--bg); }
+
+        .btn:hover, .btn-start:hover, .btn-small:hover {
+            border-color: var(--border-hover);
+            background: var(--hover-bg);
+        }
+
+        .btn.active, .btn-start.active, .btn-small.active {
+            border-color: var(--text);
+            background: var(--active-bg);
+        }
+
+        .panel .btn {
+            width: 100%;
+        }
+
+        /* Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 28px; /* hit area */
+            margin: 0;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 1px;
+            background: var(--border);
+        }
+
+        input[type="range"]::-moz-range-track {
+            height: 1px;
+            background: var(--border);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 17px;
+            height: 17px;
+            margin-top: -8px; /* (1 - 17) / 2 */
+            border: none;
+            border-radius: 50%;
+            background: var(--text);
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 17px;
+            height: 17px;
+            border: none;
+            border-radius: 50%;
+            background: var(--text);
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+        input[type="range"]::-moz-range-thumb:hover { transform: scale(1.2); }
+
+        /* Vertical faders (harmonics) */
+        input[type="range"].vertical {
+            writing-mode: vertical-lr;
+            direction: rtl;
+            width: 49px; /* odd width: line and thumb share the same centre in every browser */
+            height: 112px;
+            touch-action: none;
+        }
+
+        input[type="range"].vertical::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to right, var(--bg) 24px, var(--border) 24px, var(--border) 25px, var(--bg) 25px);
+        }
+
+        input[type="range"].vertical::-moz-range-track {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to right, var(--bg) 24px, var(--border) 24px, var(--border) 25px, var(--bg) 25px);
+        }
+
+        input[type="range"].vertical::-webkit-slider-thumb {
+            margin-top: 0;
+            margin-left: 16px; /* (49 - 17) / 2 */
+        }
+
+        /* Labels */
+        .label {
+            font-size: 11px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .value {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-variant-numeric: tabular-nums;
+            text-align: right;
+        }
+
+        .control-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+        /* The button does not make the line taller */
+        .with-button {
+            align-items: center;
+        }
+
+        .with-button .btn-small {
+            margin: -6px 0;
+        }
+
+        /* Layout */
+        .app {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 640px;
+            gap: 60px;
+            align-items: start;
+            padding: calc(var(--header-h) + env(safe-area-inset-top, 0px)) calc(var(--edge) + env(safe-area-inset-right, 0px)) calc(var(--edge) + env(safe-area-inset-bottom, 0px)) calc(var(--edge) + env(safe-area-inset-left, 0px));
+        }
+
+        .stage {
+            position: sticky;
+            top: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+            height: calc(100vh - var(--header-h) - var(--edge));
+            height: calc(100dvh - var(--header-h) - var(--edge));
+            min-height: 280px;
+        }
+
+        #spiral {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            cursor: grab;
+        }
+
+        #spiral.held {
+            cursor: grabbing;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 300px 300px;
+            gap: 40px;
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            min-width: 0;
+        }
+
+        .group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .choices {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        /* Drawn keyboard: one octave */
+        .keys {
+            position: relative;
+            display: flex;
+            height: 120px;
+        }
+
+        .key {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 3px;
+            flex: 1;
+            padding: 0 0 8px;
+            margin-left: -1px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-size: 11px;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .key:first-child {
+            margin-left: 0;
+        }
+
+        .key.sharp {
+            position: absolute;
+            top: 0;
+            z-index: 1;
+            width: 10%;
+            height: 62%;
+            margin-left: -5%;
+            background: var(--bg);
+        }
+
+        .key:hover {
+            border-color: var(--border-hover);
+        }
+
+        /* The colour of a lit key is set with its note */
+        .key[aria-pressed="true"] {
+            color: var(--bg);
+        }
+
+        .key .letter {
+            font-size: 9px;
+            color: var(--text-dim);
+        }
+
+        .key[aria-pressed="true"] .letter {
+            color: var(--bg);
+        }
+
+        /* One direction button per chosen note */
+        .ways {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            min-height: 26px;
+        }
+
+        .ways .btn-small {
+            color: var(--note);
+            border-color: var(--note);
+            text-transform: none;
+            white-space: nowrap;
+        }
+
+        .faders {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+        }
+
+        .fader {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .fader .label {
+            text-transform: none;
+            letter-spacing: 0;
+        }
+
+        .degree {
+            font-size: 11px;
+            color: var(--text-mid);
+        }
+
+        .message {
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--text-mid);
+        }
+
+        .message[hidden] {
+            display: none;
+        }
+
+        @media (max-width: 1240px) {
+            .app {
+                grid-template-columns: minmax(0, 1fr) 300px;
+                gap: 40px;
+            }
+
+            .controls {
+                grid-template-columns: 300px;
+                gap: 24px;
+            }
+        }
+
+        /* No letters on the keys where there is no computer keyboard */
+        @media (max-width: 768px), (hover: none) and (pointer: coarse) {
+            .key .letter {
+                display: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            :root {
+                --edge: 16px;
+                --header-h: 56px;  /* 10 + 36 + 10 */
+                --panel-top: 64px; /* 56 + 8 */
+            }
+
+            .header {
+                padding-top: calc(10px + env(safe-area-inset-top, 0px));
+                padding-bottom: 10px;
+            }
+
+            .panel {
+                left: calc(var(--edge) + env(safe-area-inset-left, 0px));
+                width: auto;
+            }
+
+            .app {
+                display: block;
+            }
+
+            .stage {
+                position: static;
+                height: min(100vw - 32px, 56vh);
+                margin-bottom: 24px;
+            }
+
+            .controls {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 24px;
+            }
+
+            .keys {
+                height: 140px;
+            }
+
+            .ways {
+                min-height: 36px;
+            }
+
+            input[type="range"] {
+                height: 44px;
+            }
+
+            input[type="range"]::-webkit-slider-thumb {
+                width: 25px;
+                height: 25px;
+                margin-top: -12px;
+            }
+
+            input[type="range"]::-moz-range-thumb {
+                width: 25px;
+                height: 25px;
+            }
+
+            input[type="range"].vertical {
+                height: 140px;
+            }
+
+            input[type="range"].vertical::-webkit-slider-thumb {
+                margin-top: 0;
+                margin-left: 12px; /* (49 - 25) / 2 */
+            }
+
+            .btn { min-height: 40px; }
+            .btn-small { min-width: 36px; min-height: 36px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1 class="page-title">Shepard Tone</h1>
+        <div class="header-actions">
+            <button id="toggle" class="btn-start">Start</button>
+            <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="panel"><svg width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="currentColor"/><rect x="11" y="12.5" width="18" height="3" fill="#000"/><rect x="11" y="18.5" width="18" height="3" fill="#000"/><rect x="11" y="24.5" width="18" height="3" fill="#000"/></svg></button>
+        </div>
+    </header>
+
+    <div class="panel" id="panel" hidden>
+        <img src="pteroscillator-QRcode.svg" class="qr" width="160" height="160" alt="QR code to pteroscillator.github.io">
+        <div class="about">
+            <p>The Shepard tone is an auditory illusion: a sound that seems to rise or fall forever, described by Roger Shepard in 1964.</p>
+            <p>It is made of tones one octave apart that move together. At one end they fade out, while new ones fade in at the other, so you never hear a beginning or an end. In steps, it is called a Shepard scale. When it glides, it is a Shepard-Risset glissando, after the composer Jean-Claude Risset.</p>
+            <p>On the spiral, one turn is one octave, low in the centre and high outside. Each dot is one tone, brighter when louder.</p>
+            <p>Start with a preset, or build a chord of up to five notes and choose a direction for each one.</p>
+        </div>
+        <a class="btn exit-link" href="https://pteroscillator.github.io/">Exit</a>
+        <p class="version">v1.0.0</p>
+    </div>
+
+    <main class="app">
+        <div class="stage">
+            <canvas id="spiral" role="img" aria-label="Spiral of the sounding notes, named by degree: one turn is one octave, low in the centre, high outside. Drag it to turn the sound by hand."></canvas>
+        </div>
+
+        <div class="controls">
+            <div class="column">
+                <p class="message" id="message" hidden></p>
+
+                <div class="group">
+                    <div class="label">Presets</div>
+                    <div class="choices" id="presets"></div>
+                </div>
+
+                <div class="group">
+                    <div class="control-head"><span class="label">Chord</span><span class="value" id="chordValue"></span></div>
+                    <div class="choices" id="chords"></div>
+                    <div class="keys" id="keys"></div>
+                    <div class="ways" id="ways"></div>
+                </div>
+
+                <div class="group">
+                    <div class="control-head with-button"><span class="label">Harmonics</span><button class="btn-small" id="harmonicsReset" aria-label="Reset the harmonics to 0">Reset</button></div>
+                    <div class="faders" id="faders"></div>
+                </div>
+
+                <div class="control">
+                    <div class="control-head"><label class="label" for="reverb">Reverb</label><span class="value" id="reverbValue"></span></div>
+                    <input type="range" id="reverb" min="0" max="100" step="1">
+                </div>
+
+                <div class="control">
+                    <div class="control-head"><label class="label" for="decay">Decay</label><span class="value" id="decayValue"></span></div>
+                    <input type="range" id="decay" min="0" max="100" step="0.5">
+                </div>
+            </div>
+
+            <div class="column">
+                <div class="group">
+                    <div class="label">Direction</div>
+                    <div class="choices" id="directions"></div>
+                </div>
+
+                <div class="control">
+                    <div class="control-head"><label class="label" for="speed">Speed</label><span class="value" id="speedValue"></span></div>
+                    <input type="range" id="speed" min="0" max="100" step="0.5">
+                </div>
+
+                <div class="group">
+                    <div class="label">Motion</div>
+                    <div class="choices" id="motions"></div>
+                </div>
+
+                <div class="control">
+                    <div class="control-head"><label class="label" for="centre">Centre</label><span class="value" id="centreValue"></span></div>
+                    <input type="range" id="centre" min="1.7475" max="5.7475" step="0.01">
+                </div>
+
+                <div class="control">
+                    <div class="control-head"><label class="label" for="width">Width</label><span class="value" id="widthValue"></span></div>
+                    <input type="range" id="width" min="2" max="9" step="0.1">
+                </div>
+
+                <div class="control">
+                    <div class="control-head"><label class="label" for="stereo">Stereo</label><span class="value" id="stereoValue"></span></div>
+                    <input type="range" id="stereo" min="0" max="100" step="1">
+                </div>
+
+                <div class="control">
+                    <div class="control-head"><label class="label" for="volume">Volume</label><span class="value" id="volumeValue"></span></div>
+                    <input type="range" id="volume" min="0" max="100" step="1">
+                </div>
+
+                <button class="btn" id="home">Back to start</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // A position on the spiral is counted in turns (octaves) above LOW: 0 is the centre, TURNS the outside.
+
+        // ---------- Shared by the page and the sound engine (copied into the engine as text) ----------
+
+        // Loudness of a voice at position t: a bell around the centre, silent at both ends of the spiral
+        function bell(t, centre, width) {
+            if (t <= 0 || t >= 9) return 0;
+            const d = (t - centre) / (width / 6.07); // the bell reaches -40 dB, taken as silence, at the edges of the width
+            const g = Math.max(0, (Math.exp(-d * d / 2) - 0.01) / 0.99);
+            const edge = Math.min(1, t * 2, (9 - t) * 2);
+            return g * edge * edge * (3 - 2 * edge);
+        }
+
+        // Where every note is. All notes share one beat: in the step motions they move together, whatever their direction.
+        // A note is a slot (0 to 11), entered on a key (semitones above I). The chord moves as a frame: the notes that
+        // follow it keep their names, a note that stops or turns round is named by its place in the moving frame.
+        // The page and the engine each have a Travel and call the same functions on it.
+        class Travel {
+            constructor() {
+                const twelve = x => new Array(12).fill(x);
+                this.scale = null;       // semitones of one octave of the scale; null: glide
+                this.inKey = false;      // Diatonic: each note goes to the next note of the scale
+                this.clock = 0;          // part of the current beat already gone, 0 to 1
+                this.hand = 0;           // part of a step already turned by hand
+                this.on = twelve(false);
+                this.key = twelve(0);    // the key the note was entered on
+                this.base = twelve(0);   // the degree it counts from now: its key, or its new name when it has joined again
+                this.pos = twelve(0);    // travel from there, in octaves
+                this.way = twelve(1);    // 1 follows the direction, -1 goes against it, 0 stays
+                this.slide = twelve(0);  // still to slide to be in tune, in octaves
+                this.pace = twelve(0);   // speed of this slide, in octaves per second
+                this.frame = twelve(0);  // for each degree, the travel of the moving chord
+                this.led = 1;            // the way of the notes the frame follows
+            }
+
+            // ---- Movement
+
+            setMotion(scale, inKey) {
+                if (String(scale) === String(this.scale) && inKey === this.inKey) return;
+                const wasInKey = this.inKey, root = this.frame[0], way = this.leader();
+                this.finish();
+                if (!scale && !wasInKey) {
+                    this.scale = scale;
+                    return;
+                }
+                const semitones = this.pos.map((_, i) => this.semitone(i));
+                this.scale = scale;
+                this.inKey = inKey;
+
+                // The moving chord goes to the nearest step of the new scale, and takes its shape again
+                if (!scale) this.frame.fill(root);
+                else if (inKey) this.frame = this.frame.map((_, k) => this.step(k, 0, this.nearest(root)));
+                else this.frame.fill(this.at(this.nearest(root)));
+
+                for (let i = 0; i < 12; i++) {
+                    const follows = way !== 0 && this.way[i] === way, now = this.frame[this.base[i]];
+                    if (follows) this.pos[i] = now + Math.round(this.pos[i] - now);
+                    else this.pos[i] = (semitones[i] - this.base[i]) / 12;
+                }
+            }
+
+            // Travel at step k of the scale, and the step nearest to a travel
+            at(k) {
+                const n = this.scale.length, octave = Math.floor(k / n);
+                return octave + this.scale[k - octave * n] / 12;
+            }
+
+            nearest(travel) {
+                const n = this.scale.length, first = Math.floor(travel) * n;
+                let best = first;
+                for (let k = first; k <= first + n; k++) if (Math.abs(this.at(k) - travel) < Math.abs(this.at(best) - travel)) best = k;
+                return best;
+            }
+
+            // The travel of a note from this degree, moved by d steps
+            step(degree, travel, d) {
+                if (d === 0) return travel;
+                if (!this.inKey) return this.at(this.nearest(travel) + d);
+                let note = Math.round(degree + 12 * travel);
+                const inScale = x => this.scale.includes(((x % 12) + 12) % 12), one = Math.sign(d);
+                for (let k = Math.abs(d); k > 0; k--) do note += one; while (!inScale(note));
+                return (note - degree) / 12;
+            }
+
+            // Moves by an amount (octaves, never negative) in a direction (1 or -1), and by hand (octaves), in dt seconds
+            move(amount, direction, byHand, dt) {
+                const lead = this.leader();
+                if (!this.scale) {
+                    for (let i = 0; i < 12; i++) {
+                        const slid = Math.sign(this.slide[i]) * Math.min(Math.abs(this.slide[i]), this.pace[i] * dt);
+                        this.slide[i] -= slid;
+                        this.pos[i] += amount * direction * this.way[i] + byHand + slid;
+                        this.frame[i] += amount * direction * lead + byHand;
+                    }
+                    return;
+                }
+                const n = this.scale.length;
+                this.clock += amount * n;
+                const beats = Math.floor(this.clock);
+                this.clock -= beats;
+                this.hand += byHand * n;
+                const turned = Math.trunc(this.hand + Math.sign(this.hand) * 1e-6);
+                this.hand -= turned;
+                if (!beats && !turned) return;
+                for (let i = 0; i < 12; i++) {
+                    this.pos[i] = this.step(this.base[i], this.pos[i], beats * direction * this.way[i] + turned);
+                    this.frame[i] = this.step(i, this.frame[i], beats * direction * lead + turned);
+                }
+            }
+
+            // The way the chord goes: 1 if a note follows the direction, else -1 if a note goes against it, else 0
+            leader() {
+                const goes = way => this.on.some((on, i) => on && this.way[i] === way);
+                return goes(1) ? 1 : goes(-1) ? -1 : 0;
+            }
+
+            // ---- Pitch and names
+
+            // Nearest semitone of a note, counted from the first I
+            semitone(i) {
+                return Math.round(this.base[i] + 12 * this.pos[i]);
+            }
+
+            // Pitch of a note, in octaves above the first I
+            place(i) {
+                return this.base[i] / 12 + this.pos[i];
+            }
+
+            // Pitch of a degree in the moving chord, in octaves above the first I
+            spot(degree) {
+                return degree / 12 + this.frame[degree];
+            }
+
+            // Name of a note: its degree (0 to 11) in the moving chord, to the nearest semitone
+            name(i) {
+                const mod = x => ((x % 12) + 12) % 12;
+                if (this.inKey) { // the degree of the scale that is there now
+                    const here = mod(this.semitone(i)), is = k => mod(Math.round(k + 12 * this.frame[k])) === here;
+                    if (is(this.base[i])) return this.base[i];
+                    const degree = this.scale.find(is);
+                    if (degree !== undefined) return degree;
+                }
+                return mod(Math.round(this.base[i] + 12 * (this.pos[i] + this.slide[i] - this.frame[0]))); // where its slide ends
+            }
+
+            // ---- Notes
+
+            // A new note takes its place in the chord and goes with it
+            join(i, key) {
+                const way = this.on.includes(true) ? this.leader() : 1;
+                this.on[i] = true;
+                this.key[i] = this.base[i] = key;
+                this.way[i] = way;
+                this.slide[i] = 0;
+                this.pos[i] = this.frame[key];
+                this.regroup();
+            }
+
+            leave(i) {
+                this.on[i] = false;
+                this.regroup();
+            }
+
+            // A whole chord: [slot, key, way] for each note
+            setChord(list) {
+                this.on.fill(false);
+                this.slide.fill(0);
+                list.forEach(([i, key, way]) => {
+                    this.on[i] = true;
+                    this.key[i] = this.base[i] = key;
+                    this.way[i] = way;
+                    this.pos[i] = this.frame[key];
+                });
+                this.led = this.leader();
+            }
+
+            // New direction: the note stops or turns round exactly where it is
+            turn(i, way) {
+                this.way[i] = way;
+                this.slide[i] = 0;
+                const other = this.on.findIndex((on, k) => on && k !== i && this.way[k] === way);
+                if (!this.scale && way !== 0 && way !== this.leader() && other >= 0) { // in tune with a note that already goes this way
+                    const goal = this.pos[other] + this.slide[other];
+                    this.slideTo(i, goal + Math.round((this.pos[i] - goal) * 12) / 12);
+                }
+                this.regroup();
+            }
+
+            // After a change, the notes that lead the chord take their places in its frame
+            regroup() {
+                const way = this.leader(), all = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].filter(i => way !== 0 && this.on[i] && this.way[i] === way);
+                if (!this.scale && way !== 0 && way !== this.led) { // new leaders: the frame moves to be in tune with them
+                    const k = this.name(all[0]), d = this.place(all[0]) + this.slide[all[0]] - this.spot(k);
+                    this.frame = this.frame.map(x => x + d - Math.round(d));
+                }
+                this.led = way;
+                all.forEach(i => {
+                    const k = this.name(i), here = this.place(i);
+                    let goal = this.frame[k];
+                    if (this.inKey) {
+                        const there = Math.round(k + 12 * goal), octaves = (this.semitone(i) - there) / 12;
+                        if (octaves !== Math.round(octaves)) return; // a note outside the scale: it joins on the next beat
+                        this.base[i] = k;
+                        this.pos[i] = goal + octaves;
+                        return;
+                    }
+                    goal += Math.round(here - this.spot(k));
+                    this.base[i] = k;
+                    this.pos[i] = this.scale ? goal : here - k / 12;
+                    if (!this.scale) this.slideTo(i, goal);
+                });
+            }
+
+            // A short slide (0.2 s) to a new place, less than a semitone away
+            slideTo(i, goal) {
+                const d = goal - this.pos[i];
+                if (Math.abs(d) < 1e-9) this.pos[i] = goal;
+                this.slide[i] = Math.abs(d) < 1e-9 ? 0 : d;
+                this.pace[i] = Math.abs(d) / 0.2;
+            }
+
+            // Ends the slides at once
+            finish() {
+                for (let i = 0; i < 12; i++) this.pos[i] += this.slide[i];
+                this.slide.fill(0);
+            }
+
+            home() {
+                this.clock = this.hand = 0;
+                this.base = this.key.slice();
+                this.pos.fill(0);
+                this.slide.fill(0);
+                this.frame.fill(0);
+            }
+        }
+
+        // ---------- Sound engine (runs in an AudioWorklet) ----------
+
+        function engineModule() {
+            const LOW = 32.7032;     // Hz, C1, the centre of the spiral
+            const VOICES = 9;        // one voice per turn
+            const PARTIALS = 12;     // octave slots per family of partials
+            const LEVEL = 0.25;      // RMS level at full volume
+            const ROOM = 1.15;          // level of the reverb, so that it is as loud as the notes
+            const TABLE = 4096;
+            const sine = new Float32Array(TABLE + 1);
+            for (let i = 0; i <= TABLE; i++) sine[i] = Math.sin(2 * Math.PI * i / TABLE);
+
+            // Harmonics 1 to 6 as [family, octave slot]: 1, 2, 4 / 3, 6 / 5. In a family, each slot doubles the frequency.
+            const FAMILY = [1, 3, 5];
+            const PLACE = [[0, 0], [0, 1], [1, 0], [0, 2], [2, 0], [1, 1]];
+
+            const wrap = d => d - Math.round(d);
+            const mod1 = x => x - Math.floor(x);
+
+            // A room: 8 delays that feed each other through a Hadamard matrix. High notes fade faster than low ones, and the
+            // delays move very slightly, so that long pure notes stay even.
+            class Reverb {
+                constructor() {
+                    const samples = ms => Math.round(ms * sampleRate / 1000);
+                    this.size = 2;
+                    while (this.size < samples(145)) this.size *= 2;
+                    this.lines = [57.8, 67.1, 75.2, 85.5, 95.6, 109.1, 121.9, 136.8].map((ms, i) => ({
+                        data: new Float32Array(this.size), length: samples(ms), low: 0, turn: i / 8, rate: 0.11 + 0.037 * i
+                    }));
+                    this.smears = [[4.7, 7.9, 12.3, 19.1], [5.3, 8.3, 13.1, 17.9]].map(side => side.map(ms => ({
+                        data: new Float32Array(samples(ms)), at: 0
+                    })));
+                    this.swing = 0.0008 * sampleRate; // how far the delays move
+                    this.at = 0;
+                    this.cut = [0, 0];
+                    this.awake = false;
+                    this.quiet = 0;
+                    this.gain = new Float64Array(8);     // values at the end of the last block, and their change per sample
+                    this.gainStep = new Float64Array(8);
+                    this.damp = new Float64Array(8);
+                    this.dampStep = new Float64Array(8);
+                    this.level = 0;
+                    this.feed = 0;           // the sound fades into an empty room
+                    this.read = new Float64Array(8);
+                    this.drift = new Float64Array(8);
+                    this.x = new Float64Array(8);
+                }
+
+                clear() {
+                    this.lines.forEach(line => { line.data.fill(0); line.low = 0; });
+                    this.smears.forEach(side => side.forEach(s => s.data.fill(0)));
+                    this.cut = [0, 0];
+                    this.feed = 0;
+                    this.awake = false;
+                }
+
+                // Adds the room to L and R; amount goes from amount0 to amount1 during the block
+                process(L, R, amount0, amount1, decay) {
+                    if (amount0 < 1e-4 && amount1 < 1e-4) {
+                        if (this.awake) this.clear();
+                        return;
+                    }
+                    const size = L.length, mask = this.size - 1, x = this.x, lines = this.lines;
+                    const first = !this.awake;
+                    this.awake = true;
+                    let loss = 0;
+                    for (let k = 0; k < 8; k++) {
+                        const line = lines[k], low = Math.pow(10, -3 * line.length / sampleRate / decay), high = Math.pow(low, 5);
+                        const damp = (1 - high / low) / (1 + high / low);
+                        if (first) {
+                            this.gain[k] = low;
+                            this.damp[k] = damp;
+                        }
+                        this.gainStep[k] = (low - this.gain[k]) / size;
+                        this.dampStep[k] = (damp - this.damp[k]) / size;
+                        loss += (1 - low * low) / 8;
+                        const swing = t => line.length + this.swing * Math.sin(2 * Math.PI * t), next = line.turn + line.rate * size / sampleRate;
+                        this.read[k] = swing(line.turn);
+                        this.drift[k] = (swing(next) - this.read[k]) / size;
+                        line.turn = next % 1;
+                    }
+                    const level = ROOM * Math.sqrt(loss);
+                    if (first) this.level = level;
+                    const levelStep = (level - this.level) / size, highpass = 1 - Math.exp(-2 * Math.PI * 60 / sampleRate);
+                    let peak = 0;
+                    for (let i = 0; i < size; i++) {
+                        const w = (i + 1) / size, a = (amount0 + (amount1 - amount0) * w) * Math.PI / 2;
+
+                        // Low cut, then four short all-pass delays on each side, to smear the attacks
+                        this.feed = Math.min(1, this.feed + 20 / sampleRate);
+                        const side = [L[i] * this.feed, R[i] * this.feed];
+                        for (let c = 0; c < 2; c++) {
+                            this.cut[c] += highpass * (side[c] - this.cut[c]);
+                            let v = side[c] - this.cut[c];
+                            for (const s of this.smears[c]) {
+                                const old = s.data[s.at], into = v + 0.6 * old;
+                                s.data[s.at] = into;
+                                v = old - 0.6 * into;
+                                if (++s.at === s.data.length) s.at = 0;
+                            }
+                            side[c] = v;
+                        }
+
+                        let left = 0, right = 0;
+                        for (let k = 0; k < 8; k++) {
+                            const line = lines[k], back = this.at - (this.read[k] + this.drift[k] * i) + this.size, j = Math.floor(back), f = back - j;
+                            const y = line.data[j & mask] * (1 - f) + line.data[(j + 1) & mask] * f;
+                            this.gain[k] += this.gainStep[k];
+                            this.damp[k] += this.dampStep[k];
+                            line.low = (1 - this.damp[k]) * y + this.damp[k] * line.low;
+                            x[k] = this.gain[k] * line.low;
+                            if (k & 1) right += k & 2 ? -y : y; else left += k & 2 ? -y : y;
+                        }
+                        for (let step = 1; step < 8; step *= 2) {
+                            for (let k = 0; k < 8; k++) {
+                                if (k & step) continue;
+                                const p = x[k], q = x[k + step];
+                                x[k] = p + q;
+                                x[k + step] = p - q;
+                            }
+                        }
+                        for (let k = 0; k < 8; k++) lines[k].data[this.at] = x[k] * 0.35355339 + side[k & 1] * 0.5;
+                        this.at = (this.at + 1) & mask;
+
+                        peak = Math.max(peak, Math.abs(left), Math.abs(right), Math.abs(side[0]));
+                        const dry = Math.cos(a), wet = Math.sin(a) * (this.level += levelStep);
+                        L[i] = L[i] * dry + left * wet;
+                        R[i] = R[i] * dry + right * wet;
+                    }
+                    // Fully rung out: empty it, very small numbers are slow to calculate
+                    this.quiet = peak < 1e-7 ? this.quiet + size : 0;
+                    if (this.quiet > sampleRate / 4) {
+                        this.clear();
+                        this.quiet = 0;
+                    }
+                }
+            }
+
+            class Shepard extends AudioWorkletProcessor {
+                constructor() {
+                    super();
+                    this.now = null; // smoothed values
+                    this.goal = { centre: 3.75, width: 6, speed: 0, stereo: 0.5, volume: 0.5, reverb: 0, decay: 4, h2: 0, h3: 0, h4: 0, h5: 0, h6: 0 };
+                    this.travel = new Travel();
+                    this.direction = 1;
+                    this.pull = 0;   // travel by hand still to be played
+                    this.acts = 0;   // number of the last action received
+                    this.held = false;
+                    this.playing = true;
+                    this.reverb = new Reverb();
+                    this.norm = 0;
+                    this.count = 0;
+                    this.theta = new Float64Array(128);
+                    this.sum = new Float32Array(128);
+                    this.notes = Array.from({ length: 12 }, () => ({
+                        on: false, shown: 0,
+                        env: 0, gate: 1, frac: 0, phase: 0, left: 0, right: 0, fresh: true,
+                        amps: new Float64Array(3 * PARTIALS), next: new Float64Array(3 * PARTIALS)
+                    }));
+                    this.port.onmessage = e => this.receive(e.data);
+                }
+
+                receive(m) {
+                    if (m.goal) Object.assign(this.goal, m.goal);
+                    if ('held' in m) this.held = m.held;
+                    if ('playing' in m) this.playing = m.playing;
+                    if (m.direction) this.direction = m.direction;
+                    if (m.pull) this.pull += m.pull;
+                    if (m.travel) Object.assign(this.travel, m.travel);
+                    if (m.act) this.travel[m.act[0]](...m.act.slice(1));
+                    if (m.acts) this.acts = m.acts;
+                    this.notes.forEach((n, i) => {
+                        const on = this.travel.on[i] && this.playing;
+                        if (on && !n.on && n.env === 0) n.fresh = true;
+                        n.on = on;
+                    });
+                }
+
+                // Levels of all partials of a note whose lowest voice is at position t
+                levels(t, into) {
+                    const v = this.now, harm = [1, v.h2, v.h3, v.h4, v.h5, v.h6];
+                    into.fill(0);
+                    for (let k = 0; k < VOICES; k++) {
+                        const a = bell(t + k, v.centre, v.width);
+                        if (a === 0) continue;
+                        for (let h = 0; h < 6; h++) {
+                            const slot = k + PLACE[h][1];
+                            if (harm[h] > 0 && slot < PARTIALS) into[PLACE[h][0] * PARTIALS + slot] += a * harm[h];
+                        }
+                    }
+                    let power = 0;
+                    for (let f = 0; f < 3; f++) {
+                        for (let s = 0; s < PARTIALS; s++) {
+                            const j = f * PARTIALS + s;
+                            if (into[j] === 0) continue;
+                            const hz = LOW * FAMILY[f] * Math.pow(2, t + s);
+                            into[j] *= Math.min(1, Math.max(0, (18000 - hz) / 4000)); // nothing near the limit of the sample rate
+                            power += into[j] * into[j] / 2;
+                        }
+                    }
+                    return power;
+                }
+
+                process(inputs, outputs) {
+                    const L = outputs[0][0], R = outputs[0][1] || L, size = L.length, dt = size / sampleRate;
+                    const soft = 1 - Math.exp(-dt / 0.03), goal = this.goal;
+                    if (this.theta.length < size) { this.theta = new Float64Array(size); this.sum = new Float32Array(size); }
+                    if (!this.now) this.now = Object.assign({}, goal);
+                    const v = this.now, volume0 = v.volume, reverb0 = v.reverb, norm0 = this.norm;
+                    const decay = v.decay * Math.pow(goal.decay / v.decay, soft / 4); // slower, and even from short to long
+                    for (const k in goal) v[k] += (goal[k] - v[k]) * soft;
+                    v.decay = decay;
+
+                    const pull = this.travel.scale || Math.abs(this.pull) < 1e-4 ? this.pull : this.pull * soft;
+                    this.pull -= pull;
+                    this.travel.move(this.held || !this.playing ? 0 : v.speed * dt, this.direction, pull, dt);
+
+                    // Shorter fades around the steps when they are fast
+                    const scale = this.travel.scale, stepTime = scale && v.speed > 0 ? 1 / (v.speed * scale.length) : 1;
+                    const fade = Math.min(0.012, Math.max(0.003, stepTime * 0.12));
+
+                    // First pass: move every note and find its new levels
+                    let power = 0, live = 0;
+                    const active = [];
+                    for (let i = 0; i < 12; i++) {
+                        const n = this.notes[i];
+                        if (!n.on && n.env === 0) continue;
+                        const env0 = n.env, gate0 = n.gate, want = this.travel.place(i);
+                        let jump = n.fresh;
+                        if (jump) { n.shown = want; n.gate = 1; }
+                        if (Math.abs(wrap(want - n.shown)) < 0.02) {
+                            n.shown = want;
+                            n.gate = Math.min(1, n.gate + dt / fade);
+                        } else if (n.gate === 0) { // a step: the note fades out, moves, and fades in
+                            n.shown = want;
+                            jump = true;
+                        } else {
+                            n.gate = Math.max(0, n.gate - dt / fade);
+                        }
+                        n.env = n.on ? Math.min(1, n.env + dt / 0.04) : Math.max(0, n.env - dt / 0.04);
+                        n.from = n.fresh ? 0 : env0 * gate0;
+                        n.to = n.env * n.gate;
+
+                        const f1 = mod1(n.shown);
+                        if (jump) n.frac = f1;
+                        n.end = n.frac + wrap(f1 - n.frac);
+                        const p = this.levels(n.end, n.next);
+                        if (jump) n.amps.set(n.next);
+                        if (n.on) { power += p; live++; }
+                        n.jump = jump;
+                        n.fresh = false;
+                        active.push(n);
+                    }
+
+                    // Same loudness for one note or five, narrow or wide
+                    const target = live ? LEVEL / Math.sqrt(Math.max(power, 1e-3)) : this.norm;
+                    this.norm = norm0 === 0 ? target : norm0 + (target - norm0) * soft;
+                    const out0 = norm0 || target, out1 = this.norm;
+
+                    // Second pass: write the samples
+                    L.fill(0);
+                    if (R !== L) R.fill(0);
+                    const theta = this.theta, sum = this.sum;
+                    for (const n of active) {
+                        const f0 = LOW * Math.pow(2, n.frac) / sampleRate, f1 = LOW * Math.pow(2, n.end) / sampleRate;
+                        let ph = n.phase;
+                        for (let i = 0; i < size; i++) {
+                            ph += f0 + (f1 - f0) * (i + 1) / size;
+                            theta[i] = ph;
+                        }
+                        n.phase = ph - Math.floor(ph);
+                        sum.fill(0);
+                        for (let f = 0; f < 3; f++) {
+                            for (let s = 0; s < PARTIALS; s++) {
+                                const a0 = n.amps[f * PARTIALS + s], a1 = n.next[f * PARTIALS + s];
+                                if (a0 < 1e-5 && a1 < 1e-5) continue;
+                                const times = FAMILY[f] * (1 << s), da = (a1 - a0) / size;
+                                let a = a0;
+                                for (let i = 0; i < size; i++) {
+                                    a += da;
+                                    const x = theta[i] * times, y = (x - Math.floor(x)) * TABLE, j = y | 0;
+                                    sum[i] += a * (sine[j] + (sine[j + 1] - sine[j]) * (y - j));
+                                }
+                            }
+                        }
+
+                        // The sound is where the dots are: right half of the spiral, right side
+                        const side = Math.sin(2 * Math.PI * n.end) * v.stereo;
+                        const left = Math.cos((side + 1) * Math.PI / 4), right = Math.sin((side + 1) * Math.PI / 4);
+                        if (n.jump) { n.left = left; n.right = right; }
+                        for (let i = 0; i < size; i++) {
+                            const w = (i + 1) / size;
+                            const g = sum[i] * (n.from + (n.to - n.from) * w) * (out0 + (out1 - out0) * w);
+                            L[i] += g * (n.left + (left - n.left) * w);
+                            R[i] += g * (n.right + (right - n.right) * w);
+                        }
+                        n.left = left;
+                        n.right = right;
+
+                        // Past a full turn, each voice takes the place of the next one; the phases follow
+                        n.frac = n.end;
+                        n.amps.set(n.next);
+                        if (n.frac >= 1) {
+                            n.frac -= 1;
+                            n.phase /= 2;
+                            for (let f = 0; f < 3; f++) {
+                                n.amps.copyWithin(f * PARTIALS + 1, f * PARTIALS, f * PARTIALS + PARTIALS - 1);
+                                n.amps[f * PARTIALS] = 0;
+                            }
+                        } else if (n.frac < 0) {
+                            n.frac += 1;
+                            n.phase = mod1(n.phase * 2);
+                            for (let f = 0; f < 3; f++) {
+                                n.amps.copyWithin(f * PARTIALS, f * PARTIALS + 1, f * PARTIALS + PARTIALS);
+                                n.amps[f * PARTIALS + PARTIALS - 1] = 0;
+                            }
+                        }
+                    }
+
+                    // The room, then the volume: both also act on a reverb that rings out
+                    this.reverb.process(L, R, reverb0, v.reverb, v.decay);
+                    for (let i = 0; i < size; i++) {
+                        const g = volume0 + (v.volume - volume0) * (i + 1) / size;
+                        L[i] *= g;
+                        if (R !== L) R[i] *= g;
+                    }
+
+                    if (++this.count % 8 === 0) this.port.postMessage({ acts: this.acts, clock: this.travel.clock, hand: this.travel.hand, pos: this.travel.pos, base: this.travel.base, slide: this.travel.slide, frame: this.travel.frame });
+                    return true;
+                }
+            }
+
+            registerProcessor('shepard', Shepard);
+        }
+
+        // ---------- Settings ----------
+
+        const TURNS = 9, LOW = 32.7032;
+        const DEGREES = ['I', '♭II', 'II', '♭III', 'III', 'IV', '♯IV', 'V', '♭VI', 'VI', '♭VII', 'VII'];
+        const MAX_NOTES = 5;
+
+        // One colour per chord note: red, yellow, green, blue, violet
+        const COLOURS = ['#ff6a4d', '#ffd23f', '#3ccf91', '#56b4ff', '#e58cff'];
+
+        const CHORDS = {
+            'Single': [0],
+            '5th': [0, 7],
+            'Major': [0, 4, 7],
+            'Minor': [0, 3, 7],
+            'Dim': [0, 3, 6],
+            'Aug': [0, 4, 8]
+        };
+
+        const MOTIONS = {
+            'Glide': null,
+            'Chromatic': [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+            'Diatonic': 'key',
+            'Whole Tone': [0, 2, 4, 6, 8, 10],
+            'Major': [0, 2, 4, 5, 7, 9, 11],
+            'Minor': [0, 2, 3, 5, 7, 8, 10],
+            'Pentatonic': [0, 2, 4, 7, 9]
+        };
+
+        const DECAY = 56.5; // 4 s
+        const CENTRE = 3.1975, WIDTH = 7; // 300 Hz, 7 octaves, unless a preset says otherwise
+
+        // speed: see secondsPerOctave; decay: see decaySeconds. Harmonics and reverb are 0 unless given.
+        // The stereo is 50 unless given. No preset changes the volume.
+        const PRESETS = {
+            'Simply Endless': { notes: [0], ways: [1], direction: 1, speed: 43, motion: 'Glide' },
+            "It's Gonna Be Fine": { // 256 Hz, decay 3.9 s
+                notes: [0, 2, 4, 7], ways: [1, 1, 1, 1], direction: 1, speed: 23.5, motion: 'Glide', centre: 2.9675, width: 4.2,
+                harmonics: [0, 26, 21, 16, 21], reverb: 80, decay: 55.5
+            },
+            'All Hope Is Lost': {
+                notes: [0, 3, 7, 9], ways: [1, 1, 1, 1], direction: -1, speed: 33.5, motion: 'Glide', width: 7.5,
+                harmonics: [15, 15, 0, 23, 19], reverb: 80, decay: 56.5
+            },
+            'The Void': { // 194 Hz, decay 5 s
+                notes: [0], ways: [1], direction: -1, speed: 28.5, motion: 'Glide', centre: 2.5675, width: 2.2,
+                harmonics: [0, 0, 0, 16, 0], reverb: 80, decay: 62.5
+            },
+            "What's The Point?": { // 296 Hz, decay 3.7 s
+                notes: [0, 3, 7], ways: [1, 1, 1], direction: 1, speed: 88.5, motion: 'Diatonic', centre: 3.1775, width: 5.1,
+                harmonics: [10, 0, 0, 0, 0], reverb: 14, decay: 54
+            },
+            'This Is It': { // 154 Hz, decay 2 s
+                notes: [0, 7, 8], ways: [1, 1, 1], direction: 1, speed: 44, motion: 'Glide', centre: 2.2375, width: 9,
+                harmonics: [24, 16, 0, 6, 15], reverb: 37, decay: 37.5, stereo: 59
+            }
+        };
+
+        const state = {
+            notes: [],                       // chosen notes, as slots of travel, in the order they were added
+            colours: new Array(12).fill(0),  // colour of each slot, kept as long as the note is in the chord
+            direction: 1,  // 1 up, -1 down
+            speed: 0,
+            motion: 'Glide',
+            harmonics: [0, 0, 0, 0, 0],
+            centre: CENTRE,
+            width: WIDTH,
+            reverb: 0,
+            decay: DECAY,
+            stereo: 50,
+            volume: 50
+        };
+
+        const travel = new Travel();
+
+        const $ = id => document.getElementById(id);
+
+        // The speed slider: 0 is still, then from 120 s to 0.5 s per octave
+        function secondsPerOctave() {
+            return state.speed < 1 ? Infinity : 120 * Math.pow(0.5 / 120, (state.speed - 1) / 99);
+        }
+
+        // The decay slider: from 0.5 s to 20 s
+        const decaySeconds = () => 0.5 * Math.pow(40, state.decay / 100);
+
+        // The keys of the chord, as entered
+        const chordKeys = () => state.notes.map(i => travel.key[i]);
+
+        // Diatonic takes the minor scale when the chord has a minor third and no major third
+        function motion() {
+            const scale = MOTIONS[state.motion], inKey = scale === 'key';
+            const keys = chordKeys(), minor = keys.includes(3) && !keys.includes(4);
+            return { scale: inKey ? MOTIONS[minor ? 'Minor' : 'Major'] : scale, inKey: inKey };
+        }
+
+        // ---------- Audio ----------
+
+        let audioContext = null, master = null, engine = null, engineReady = null;
+        let isPlaying = false, sleepTimer = 0;
+        let ringing = false; // stopped, but the reverb still sounds
+
+        function setupAudio() {
+            // iOS: play through the silent switch (Safari 16.4+)
+            try {
+                if (navigator.audioSession) navigator.audioSession.type = 'playback';
+            } catch (e) {}
+
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+            const limiter = audioContext.createDynamicsCompressor();
+            limiter.threshold.value = -3;
+            limiter.knee.value = 0;
+            limiter.ratio.value = 20;
+            limiter.attack.value = 0.003;
+            limiter.release.value = 0.25;
+
+            // The compressor adds automatic makeup gain (0.6 x its full-range reduction); cancel it
+            const makeupDb = -0.6 * limiter.threshold.value * (1 - 1 / limiter.ratio.value);
+            const trim = audioContext.createGain();
+            trim.gain.value = Math.pow(10, -makeupDb / 20);
+            limiter.connect(trim);
+            trim.connect(audioContext.destination);
+
+            master = audioContext.createGain();
+            master.gain.value = 0;
+            master.connect(limiter);
+
+            engineReady = loadEngine();
+        }
+
+        // The engine travels as text inside this file, so the page has nothing else to load
+        async function loadEngine() {
+            const text = bell + '\n' + Travel + '\n(' + engineModule + ')();';
+            // A data address, not a blob: Chrome refuses a blob when the page is opened from the disk
+            await audioContext.audioWorklet.addModule('data:text/javascript;charset=utf-8,' + encodeURIComponent(text));
+            engine = new AudioWorkletNode(audioContext, 'shepard', { numberOfInputs: 0, outputChannelCount: [2] });
+            engine.port.onmessage = e => follow(e.data);
+            engine.connect(master);
+        }
+
+        function send(message) {
+            if (engine && isPlaying) engine.port.postMessage(message);
+        }
+
+        // The sliders also act while the reverb rings out
+        function sendGoals() {
+            if (engine && (isPlaying || ringing)) engine.port.postMessage({ goal: goals() });
+        }
+
+        function goals() {
+            const g = { centre: state.centre, width: state.width, speed: 1 / secondsPerOctave(), stereo: state.stereo / 100, volume: state.volume / 100, reverb: state.reverb / 100, decay: decaySeconds() };
+            state.harmonics.forEach((h, i) => { g['h' + (i + 2)] = h / 100; });
+            return g;
+        }
+
+        let acts = 0;
+
+        // Does the same thing to the notes here and in the engine
+        function act(...what) {
+            travel[what[0]](...what.slice(1));
+            if (isPlaying) send({ act: what, acts: ++acts }); else travel.finish();
+        }
+
+        function sendAll() {
+            send({ playing: true, goal: goals(), direction: state.direction, travel: Object.assign({}, travel), held: drag !== null, acts: ++acts });
+        }
+
+        function showPlaying(on) {
+            isPlaying = on;
+            $('toggle').textContent = on ? 'Stop' : 'Start';
+            $('toggle').classList.toggle('active', on);
+            redraw();
+        }
+
+        async function startPlay() {
+            clearTimeout(sleepTimer);
+            ringing = false;
+            showPlaying(true);
+            try {
+                if (!audioContext) setupAudio();
+                if (audioContext.state !== 'running') audioContext.resume();
+                await engineReady;
+            } catch (e) {
+                showPlaying(false);
+                $('message').textContent = 'The sound cannot start in this browser. A recent version of Safari, Firefox or Chrome is needed.';
+                $('message').hidden = false;
+                return;
+            }
+            if (!isPlaying) return; // stopped while the engine was loading
+            sendAll();
+            master.gain.setTargetAtTime(1, audioContext.currentTime, 0.02);
+        }
+
+        function stopPlay() {
+            send({ playing: false }); // the notes fade out, the reverb rings out
+            showPlaying(false);
+            travel.finish();
+            if (!audioContext) return;
+            ringing = true;
+            clearTimeout(sleepTimer);
+            sleepTimer = setTimeout(() => {
+                ringing = false;
+                master.gain.setTargetAtTime(0, audioContext.currentTime, 0.03);
+                sleepTimer = setTimeout(() => { if (!isPlaying) audioContext.suspend(); }, 300);
+            }, state.reverb > 0 ? decaySeconds() * 1200 : 100);
+        }
+
+        function togglePlay() {
+            if (isPlaying) stopPlay(); else startPlay();
+        }
+
+        // The engine keeps the true positions. In glide the picture moves by itself and is corrected gently; in steps it follows the engine.
+        function follow(m) {
+            if (!isPlaying || m.acts !== acts) return; // a report from before the last action
+            if (travel.scale || String(travel.base) !== String(m.base)) {
+                Object.assign(travel, { clock: m.clock, hand: m.hand, pos: m.pos, base: m.base, slide: m.slide, frame: m.frame });
+                return;
+            }
+            if (drag !== null) return;
+            const near = (mine, its) => Math.abs(its - mine) > 0.04 ? its : mine + (its - mine) * 0.1;
+            for (let i = 0; i < 12; i++) {
+                travel.pos[i] = near(travel.pos[i], m.pos[i]);
+                travel.frame[i] = near(travel.frame[i], m.frame[i]);
+            }
+        }
+
+        // ---------- Actions ----------
+
+        // A new note takes the first free colour
+        function freeColour() {
+            return COLOURS.findIndex((_, c) => !state.notes.some(i => state.colours[i] === c));
+        }
+
+        const colourOf = i => COLOURS[state.colours[i]];
+
+        // The next free slot, so that a note that is fading out keeps its own
+        let lastSlot = -1;
+
+        function freeSlot() {
+            do lastSlot = (lastSlot + 1) % 12; while (state.notes.includes(lastSlot));
+            return lastSlot;
+        }
+
+        // The keyboard shows the chord relative to its moving I. A dark key adds its degree, a lit key removes the note
+        // that is there; if there are several, the one that has come from another key.
+        function pressKey(key) {
+            const there = state.notes.filter(i => shownKeys[i] === key);
+            if (there.length) {
+                const i = there.find(n => travel.key[n] !== key), out = i !== undefined ? i : there[there.length - 1];
+                state.notes.splice(state.notes.indexOf(out), 1);
+                act('leave', out);
+            } else {
+                if (state.notes.length >= MAX_NOTES) return;
+                const i = freeSlot();
+                state.colours[i] = freeColour();
+                state.notes.push(i);
+                act('join', i, key);
+            }
+            sendMotion();
+            showNotes();
+        }
+
+        // The chord can change the scale of Diatonic
+        function sendMotion() {
+            const m = motion();
+            act('setMotion', m.scale, m.inKey);
+        }
+
+        // Keys in semitones above I; a note that stays in the chord keeps its slot
+        function setNotes(keys, ways) {
+            const old = state.notes.slice(), list = [];
+            state.notes = [];
+            keys.forEach((key, k) => {
+                const same = old.find(i => travel.key[i] === key && !state.notes.includes(i));
+                let i = same;
+                if (i === undefined) do i = freeSlot(); while (old.includes(i));
+                state.notes.push(i);
+                list.push([i, key, ways ? ways[k] : 1]);
+            });
+            list.slice().sort((a, b) => a[1] - b[1]).forEach(([i], c) => { state.colours[i] = c; });
+            act('setChord', list);
+            sendMotion();
+            showNotes();
+        }
+
+        function chordName() {
+            const inOrder = list => list.slice().sort((a, b) => a - b).join();
+            return Object.keys(CHORDS).find(k => inOrder(CHORDS[k]) === inOrder(state.notes.map(i => shownKeys[i])));
+        }
+
+        // Direction as heard: 1 up, 0 still, -1 down
+        const heardWay = i => state.direction * travel.way[i];
+
+        function turnWay(i) { // up, still, down, up...
+            act('turn', i, { '1': 0, '0': -1, '-1': 1 }[heardWay(i)] * state.direction);
+            showNotes();
+        }
+
+        function setDirection(d) {
+            state.direction = d;
+            send({ direction: d });
+            showNotes(); // the arrows turn round
+            showControls();
+        }
+
+        function backToStart() {
+            act('home');
+            // Two notes entered on the same key would now be one
+            state.notes.filter((i, k) => state.notes.findIndex(n => travel.key[n] === travel.key[i]) < k).forEach(i => {
+                state.notes.splice(state.notes.indexOf(i), 1);
+                act('leave', i);
+            });
+            showNotes();
+        }
+
+        function setPreset(name) {
+            const p = PRESETS[name];
+            state.motion = p.motion;
+            state.speed = p.speed;
+            state.harmonics = p.harmonics ? p.harmonics.slice() : [0, 0, 0, 0, 0];
+            state.centre = p.centre || CENTRE;
+            state.width = p.width || WIDTH;
+            state.reverb = p.reverb || 0;
+            state.decay = p.decay || DECAY;
+            state.stereo = p.stereo || 50;
+            state.direction = p.direction;
+            send({ direction: p.direction });
+            sendGoals();
+            act('home');
+            setNotes(p.notes, p.ways);
+            showControls();
+        }
+
+        function turnByHand(d) {
+            if (!isPlaying || !travel.scale) travel.move(0, 1, d, 0);
+            send({ pull: d });
+            redraw();
+        }
+
+        // ---------- Controls ----------
+
+        const SLIDERS = ['speed', 'centre', 'width', 'reverb', 'decay', 'stereo', 'volume'];
+
+        function addButtons(id, names, action) {
+            names.forEach(name => {
+                const b = document.createElement('button');
+                b.className = 'btn-small';
+                b.textContent = name;
+                b.dataset.name = name;
+                b.addEventListener('click', () => action(name));
+                $(id).appendChild(b);
+            });
+        }
+
+        function markButton(id, name) {
+            for (const b of $(id).children) {
+                b.classList.toggle('active', b.dataset.name === name);
+                b.setAttribute('aria-pressed', String(b.dataset.name === name));
+            }
+        }
+
+        addButtons('presets', Object.keys(PRESETS), name => {
+            setPreset(name);
+            if (!isPlaying) startPlay();
+        });
+        addButtons('chords', Object.keys(CHORDS), name => setNotes(CHORDS[name]));
+        addButtons('directions', ['Up', 'Down'], name => setDirection(name === 'Up' ? 1 : -1));
+        addButtons('motions', Object.keys(MOTIONS), name => {
+            state.motion = name;
+            sendMotion();
+            showControls();
+        });
+        // Harmonics with their degree above the note
+        [['2nd', 'VIII'], ['3rd', 'V'], ['4th', 'VIII'], ['5th', '≈III'], ['6th', 'V']].forEach(([name, degree], i) => {
+            const box = document.createElement('div');
+            box.className = 'fader';
+            box.innerHTML = `<input type="range" class="vertical" id="harmonic${i}" min="0" max="100" step="1" aria-label="${name} harmonic"><span class="label">${name}</span><span class="degree">${degree}</span><span class="value" id="harmonic${i}Value"></span>`;
+            $('faders').appendChild(box);
+            $('harmonic' + i).addEventListener('input', e => { state.harmonics[i] = Number(e.target.value); sendGoals(); showControls(); });
+        });
+
+        SLIDERS.forEach(id => {
+            $(id).addEventListener('input', e => {
+                state[id] = Number(e.target.value);
+                sendGoals();
+                showControls();
+            });
+        });
+
+        $('harmonicsReset').addEventListener('click', () => {
+            state.harmonics.fill(0);
+            sendGoals();
+            showControls();
+        });
+
+        $('home').addEventListener('click', backToStart);
+
+        function showControls() {
+            const s = secondsPerOctave(), hz = LOW * Math.pow(2, state.centre);
+            SLIDERS.forEach(id => { $(id).value = state[id]; });
+            $('speedValue').textContent = s === Infinity ? 'Still' : (s < 1 ? s.toFixed(2) : s < 10 ? s.toFixed(1) : s.toFixed(0)) + ' s / octave';
+            $('centreValue').textContent = hz.toFixed(0) + ' Hz';
+            $('widthValue').textContent = state.width.toFixed(1) + ' octaves';
+            $('reverbValue').textContent = state.reverb;
+            $('decayValue').textContent = decaySeconds().toFixed(decaySeconds() < 10 ? 1 : 0) + ' s';
+            $('stereoValue').textContent = state.stereo;
+            $('volumeValue').textContent = state.volume;
+            state.harmonics.forEach((h, i) => { $('harmonic' + i).value = h; $('harmonic' + i + 'Value').textContent = h; });
+            markButton('directions', state.direction > 0 ? 'Up' : 'Down');
+            markButton('motions', state.motion);
+            redraw();
+        }
+
+        // ---------- Drawn keyboard and computer keys ----------
+
+        // Keys are read by position, so they work the same on every keyboard layout. Letters: US layout until we know better.
+        const CODES = { KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11, KeyK: 0 };
+
+        DEGREES.forEach((name, i) => {
+            const b = document.createElement('button'), sharp = [1, 3, 6, 8, 10].includes(i);
+            b.className = sharp ? 'key sharp' : 'key';
+            if (sharp) b.style.left = [0, 1, 0, 2, 0, 0, 4, 0, 5, 0, 6][i] / 7 * 100 + '%';
+            b.innerHTML = `<span>${name}</span><span class="letter" aria-hidden="true"></span>`;
+            b.addEventListener('click', () => pressKey(i));
+            $('keys').appendChild(b);
+        });
+
+        function setLetter(code, letter) {
+            if (code === 'KeyK' || !(code in CODES) || !letter || letter.length !== 1) return;
+            $('keys').children[CODES[code]].querySelector('.letter').textContent = letter.toUpperCase();
+        }
+
+        Object.keys(CODES).forEach(code => setLetter(code, code.slice(3)));
+
+        // Chrome and Edge know the letters; the other browsers show them key by key
+        if (navigator.keyboard && navigator.keyboard.getLayoutMap) {
+            navigator.keyboard.getLayoutMap().then(map => { Object.keys(CODES).forEach(code => setLetter(code, map.get(code))); }).catch(() => {});
+        }
+
+        function learnLetters(e) {
+            if (!/^\p{L}$/u.test(e.key)) return;
+            setLetter(e.code, e.key);
+            const pair = e.code + e.key.toLowerCase();
+            if (['KeyQa', 'KeyAq', 'KeyWz', 'KeyZw'].includes(pair)) { setLetter('KeyA', 'q'); setLetter('KeyW', 'z'); }
+            if (pair === 'KeyZy') setLetter('KeyY', 'z');
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+            learnLetters(e);
+            if (e.code in CODES) pressKey(CODES[e.code]);
+        });
+
+        // One arrow button per note, in the order of the keys as entered, so that they stay in place
+        function showNotes() {
+            $('chordValue').textContent = state.notes.length + ' / ' + MAX_NOTES;
+
+            const focused = document.activeElement && document.activeElement.dataset.way;
+            $('ways').textContent = '';
+            state.notes.slice().sort((a, b) => travel.key[a] - travel.key[b]).forEach(i => {
+                const b = document.createElement('button');
+                b.className = 'btn-small';
+                b.dataset.way = i;
+                b.style.setProperty('--note', colourOf(i));
+                b.addEventListener('click', () => turnWay(i));
+                $('ways').appendChild(b);
+                if (focused === String(i)) b.focus();
+            });
+            shownNames = '';
+            showNames();
+            redraw();
+        }
+
+        // The names on the arrow buttons and the lit keys; at most 5 changes per second, to stay readable
+        let shownNames = '', namesAt = 0;
+        const shownKeys = new Array(12).fill(0); // the key shown for each note
+
+        function showNames() {
+            const now = state.notes.map(i => [i, travel.name(i), heardWay(i)].join()).join(' ');
+            if (now === shownNames || (shownNames && isPlaying && performance.now() - namesAt < 200)) return;
+            shownNames = now;
+            namesAt = performance.now();
+            state.notes.forEach(i => { shownKeys[i] = travel.name(i); });
+            markButton('chords', state.notes.length ? chordName() : '');
+
+            [...$('keys').children].forEach((b, key) => {
+                const colours = state.notes.filter(i => shownKeys[i] === key).map(colourOf), n = colours.length;
+                b.setAttribute('aria-pressed', String(n > 0));
+                // Notes on the same key share it
+                const bands = colours.map((c, k) => `${c} ${100 * k / n}% ${100 * (k + 1) / n}%`).join(', ');
+                b.style.background = n > 1 ? `linear-gradient(90deg, ${bands})` : n ? colours[0] : '';
+                b.style.borderColor = n ? colours[0] : '';
+            });
+
+            for (const b of $('ways').children) {
+                const i = Number(b.dataset.way), name = DEGREES[shownKeys[i]], way = heardWay(i);
+                b.textContent = name + ' ' + (way > 0 ? '↑' : way < 0 ? '↓' : '→');
+                b.setAttribute('aria-label', name + ': ' + (way > 0 ? 'up' : way < 0 ? 'down' : 'still'));
+            }
+        }
+
+        // ---------- Spiral ----------
+
+        const canvas = $('spiral'), g = canvas.getContext('2d'), paper = document.createElement('canvas');
+        let cx = 0, cy = 0, radius = 0, paperKey = '', frameAsked = false, last = 0;
+        let drag = null; // angle under the finger, in turns
+
+        function place(t) {
+            const r = radius * (0.06 + 0.94 * t / TURNS), a = 2 * Math.PI * t;
+            return [cx + r * Math.sin(a), cy - r * Math.cos(a)];
+        }
+
+        function redraw() {
+            if (frameAsked) return;
+            frameAsked = true;
+            requestAnimationFrame(frame);
+        }
+
+        const fontFamily = getComputedStyle(document.body).fontFamily;
+
+        // The spiral line, brighter where the sound is louder
+        function drawPaper(w, h, dpr) {
+            const key = [w, h, dpr, state.centre, state.width].join();
+            if (key === paperKey) return;
+            paperKey = key;
+            paper.width = canvas.width;
+            paper.height = canvas.height;
+            const p = paper.getContext('2d');
+            p.setTransform(dpr, 0, 0, dpr, 0, 0);
+            p.lineWidth = 1;
+            const step = 1 / 72;
+            for (let t = 0; t < TURNS - step / 2; t += step) {
+                const c = Math.round(38 + 90 * bell(t + step / 2, state.centre, state.width));
+                p.strokeStyle = `rgb(${c},${c},${c})`;
+                p.beginPath();
+                p.moveTo(...place(t));
+                p.lineTo(...place(t + step * 1.1));
+                p.stroke();
+            }
+        }
+
+        // The degree names turn with the chord; Diatonic shows the degrees of its scale only
+        function drawNames() {
+            g.fillStyle = '#808080';
+            g.font = '11px ' + fontFamily;
+            g.textAlign = 'center';
+            g.textBaseline = 'middle';
+            DEGREES.forEach((name, degree) => {
+                if (travel.inKey && !travel.scale.includes(degree)) return;
+                const a = 2 * Math.PI * travel.spot(degree);
+                g.fillText(name, cx + (radius + 14) * Math.sin(a), cy - (radius + 14) * Math.cos(a));
+            });
+        }
+
+        function frame(now) {
+            frameAsked = false;
+            const dt = Math.max(0, (now - last) / 1000), w = canvas.clientWidth, h = canvas.clientHeight, dpr = window.devicePixelRatio || 1;
+            last = now;
+            if (isPlaying && drag === null && dt < 0.5 && audioContext && audioContext.state === 'running' && engine) {
+                if (!travel.scale) travel.move(dt / secondsPerOctave(), state.direction, 0, dt);
+            }
+
+            if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+                canvas.width = Math.round(w * dpr);
+                canvas.height = Math.round(h * dpr);
+            }
+            cx = w / 2;
+            cy = h / 2;
+            radius = Math.max(20, Math.min(w, h) / 2 - 24);
+            drawPaper(w, h, dpr);
+
+            g.setTransform(1, 0, 0, 1, 0, 0);
+            g.clearRect(0, 0, canvas.width, canvas.height);
+            if (paper.width && paper.height) g.drawImage(paper, 0, 0);
+            g.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            showNames();
+            drawNames();
+
+            const largest = radius * 0.94 / TURNS * 0.4;
+            state.notes.forEach(i => {
+                const at = travel.place(i), low = at - Math.floor(at), colour = colourOf(i);
+                const rgb = [1, 3, 5].map(k => parseInt(colour.slice(k, k + 2), 16));
+                for (let k = 0; k < TURNS; k++) {
+                    const v = Math.pow(bell(low + k, state.centre, state.width), 0.6);
+                    if (v < 0.02) continue;
+                    const [x, y] = place(low + k), light = 0.16 + 0.84 * v;
+                    g.fillStyle = `rgb(${rgb.map(c => Math.round(c * light)).join()})`;
+                    g.beginPath();
+                    g.arc(x, y, 1 + largest * v, 0, 2 * Math.PI);
+                    g.fill();
+                }
+            });
+
+            if (isPlaying) redraw();
+        }
+
+        // Turn the spiral by hand
+        function angleAt(e) {
+            const r = canvas.getBoundingClientRect(), x = e.clientX - r.left - cx, y = e.clientY - r.top - cy;
+            return Math.hypot(x, y) < 12 ? null : Math.atan2(x, -y) / (2 * Math.PI); // no angle too near the centre
+        }
+
+        canvas.addEventListener('pointerdown', e => {
+            if (drag !== null || e.button > 0) return;
+            canvas.setPointerCapture(e.pointerId);
+            drag = { id: e.pointerId, angle: angleAt(e) };
+            canvas.classList.add('held');
+            send({ held: true });
+        });
+
+        canvas.addEventListener('pointermove', e => {
+            if (!drag || e.pointerId !== drag.id) return;
+            const a = angleAt(e);
+            if (a !== null && drag.angle !== null) {
+                const d = a - drag.angle;
+                turnByHand(d - Math.round(d));
+            }
+            if (a !== null) drag.angle = a;
+        });
+
+        function letGo(e) {
+            if (!drag || e.pointerId !== drag.id) return;
+            drag = null;
+            canvas.classList.remove('held');
+            send({ held: false });
+        }
+
+        canvas.addEventListener('pointerup', letGo);
+        canvas.addEventListener('pointercancel', letGo);
+
+        new ResizeObserver(redraw).observe(canvas);
+
+        // ---------- Page ----------
+
+        $('toggle').addEventListener('click', togglePlay);
+
+        // Spacebar control for start/stop, once per press
+        document.addEventListener('keydown', function (e) {
+            if (e.code !== 'Space') return;
+            e.preventDefault();
+            if (e.repeat) return;
+            togglePlay();
+        });
+
+        // Stop a focused button from also firing its own click on key release
+        document.addEventListener('keyup', function (e) {
+            if (e.code === 'Space') e.preventDefault();
+        });
+
+        // Back from a hidden tab: if the system suspended the audio, show Start again
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState !== 'visible' || !isPlaying || !audioContext) return;
+            if (audioContext.state !== 'running') stopPlay();
+        });
+
+        // Menu panel: icon toggles, click outside or Escape closes
+        const menuBtn = $('menuBtn');
+        const panel = $('panel');
+
+        function setPanel(open) {
+            panel.hidden = !open;
+            menuBtn.setAttribute('aria-expanded', String(open));
+        }
+
+        menuBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            setPanel(panel.hidden);
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!panel.hidden && !panel.contains(e.target)) setPanel(false);
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !panel.hidden) setPanel(false);
+        });
+
+        setPreset('Simply Endless');
+    </script>
+</body>
+</html>
