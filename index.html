@@ -30,6 +30,7 @@
             --text-dim: #808080;
             --text-mid: #ccc;
             --text: #fff;
+            --thumb: #b3b3b3; /* slider buttons: white dimmed by 30%, easier on the eyes */
             --hover-bg: #0d0d0d;
             --active-bg: #1a1a1a;
             --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
@@ -144,11 +145,17 @@
             background: var(--border);
         }
 
+        .qr-link {
+            display: block;
+            width: 160px;
+            margin: 0 auto;
+            flex-shrink: 0;
+        }
+
         .qr {
             display: block;
             width: 160px;
             height: 160px;
-            margin: 0 auto;
         }
 
         .about {
@@ -160,10 +167,19 @@
             color: var(--text-dim);
         }
 
-        .version {
+        .credit {
             font-size: 11px;
+            line-height: 1.5;
             text-align: center;
             color: var(--text-dim);
+        }
+
+        .panel-section {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding-top: 16px;
+            border-top: 1px solid var(--line);
         }
 
         /* Buttons (they never fade) */
@@ -189,13 +205,33 @@
             background: var(--hover-bg);
         }
 
+        /* A user preset that holds something */
+        .btn-small.used {
+            border-color: #b3b3b3;
+            background: var(--hover-bg);
+        }
+
         .btn.active, .btn-start.active, .btn-small.active {
             border-color: var(--text);
             background: var(--active-bg);
         }
 
+        /* Save is waiting for a slot */
+        .btn-small.waiting {
+            border-color: #ff6666;
+            color: #ff6666;
+            background: var(--active-bg);
+        }
+
         .panel .btn {
             width: 100%;
+        }
+
+        /* a link does not centre its text in height, a button does */
+        .panel a.btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
         /* Sliders */
@@ -227,7 +263,7 @@
             margin-top: -8px; /* (1 - 17) / 2 */
             border: none;
             border-radius: 50%;
-            background: var(--text);
+            background: var(--thumb);
             cursor: pointer;
             transition: transform 0.1s;
         }
@@ -237,7 +273,7 @@
             height: 17px;
             border: none;
             border-radius: 50%;
-            background: var(--text);
+            background: var(--thumb);
             cursor: pointer;
             transition: transform 0.1s;
         }
@@ -305,7 +341,7 @@
         /* Layout */
         .app {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) 640px;
+            grid-template-columns: minmax(0, 1fr) 652px;
             gap: 60px;
             align-items: start;
             padding: calc(var(--header-h) + env(safe-area-inset-top, 0px)) calc(var(--edge) + env(safe-area-inset-right, 0px)) calc(var(--edge) + env(safe-area-inset-bottom, 0px)) calc(var(--edge) + env(safe-area-inset-left, 0px));
@@ -333,15 +369,24 @@
 
         .controls {
             display: grid;
-            grid-template-columns: 300px 300px;
-            gap: 40px;
+            grid-template-columns: 320px 320px;
+            gap: 12px;
         }
 
         .column {
             display: flex;
             flex-direction: column;
-            gap: 24px;
+            gap: 12px;
             min-width: 0;
+        }
+
+        /* A thin border around each component */
+        .box {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding: 12px;
+            border: 1px solid var(--line);
         }
 
         .group {
@@ -353,6 +398,25 @@
         .choices {
             display: flex;
             flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        /* The six chords share one line */
+        #chords .btn-small,
+        #motions .btn-small {
+            flex: 1 0 auto;
+            padding-left: 4px;
+            padding-right: 4px;
+        }
+
+        /* The motions take two lines: four, then three */
+        #motions .btn-small {
+            flex: 1 1 22%;
+        }
+
+        .slots {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
             gap: 8px;
         }
 
@@ -461,13 +525,12 @@
 
         @media (max-width: 1240px) {
             .app {
-                grid-template-columns: minmax(0, 1fr) 300px;
+                grid-template-columns: minmax(0, 1fr) 320px;
                 gap: 40px;
             }
 
             .controls {
-                grid-template-columns: 300px;
-                gap: 24px;
+                grid-template-columns: 320px;
             }
         }
 
@@ -507,7 +570,6 @@
 
             .controls {
                 grid-template-columns: minmax(0, 1fr);
-                gap: 24px;
             }
 
             .keys {
@@ -557,15 +619,22 @@
     </header>
 
     <div class="panel" id="panel" hidden>
-        <img src="pteroscillator-QRcode.svg" class="qr" width="160" height="160" alt="QR code to pteroscillator.github.io">
-        <div class="about">
+        <a class="qr-link" href="https://pteroscillator.github.io/"><img src="pteroscillator-QRcode.svg" class="qr" width="160" height="160" alt="QR code to pteroscillator.github.io"></a>
+        <a class="btn" href="https://pteroscillator.github.io/">Home</a>
+
+        <div class="panel-section about">
             <p>The Shepard tone is an auditory illusion: a sound that seems to rise or fall forever, described by Roger Shepard in 1964.</p>
             <p>It is made of tones one octave apart that move together. At one end they fade out, while new ones fade in at the other, so you never hear a beginning or an end. In steps, it is called a Shepard scale. When it glides, it is a Shepard-Risset glissando, after the composer Jean-Claude Risset.</p>
             <p>On the spiral, one turn is one octave, low in the centre and high outside. Each dot is one tone, brighter when louder.</p>
             <p>Start with a preset, or build a chord of up to five notes and choose a direction for each one.</p>
         </div>
-        <a class="btn exit-link" href="https://pteroscillator.github.io/">Exit</a>
-        <p class="version">v1.0.0</p>
+
+        <div class="panel-section credit">
+            <div>
+                <p>by pteroscillator</p>
+                <p>v1.1.0</p>
+            </div>
+        </div>
     </div>
 
     <main class="app">
@@ -577,71 +646,90 @@
             <div class="column">
                 <p class="message" id="message" hidden></p>
 
-                <div class="group">
-                    <div class="label">Presets</div>
-                    <div class="choices" id="presets"></div>
+                <div class="box">
+                    <div class="group">
+                        <div class="label">Presets</div>
+                        <div class="choices" id="presets"></div>
+                    </div>
                 </div>
 
-                <div class="group">
-                    <div class="control-head"><span class="label">Chord</span><span class="value" id="chordValue"></span></div>
-                    <div class="choices" id="chords"></div>
-                    <div class="keys" id="keys"></div>
-                    <div class="ways" id="ways"></div>
+                <div class="box">
+                    <div class="group">
+                        <div class="control-head with-button"><span class="label">User presets</span><button class="btn-small" id="saveSlot" aria-label="Save the settings in a user preset" aria-pressed="false">Save</button></div>
+                        <div class="slots" id="slots"></div>
+                    </div>
                 </div>
 
-                <div class="group">
-                    <div class="control-head with-button"><span class="label">Harmonics</span><button class="btn-small" id="harmonicsReset" aria-label="Reset the harmonics to 0">Reset</button></div>
-                    <div class="faders" id="faders"></div>
+                <div class="box">
+                    <div class="group">
+                        <div class="control-head"><span class="label">Chord</span><span class="value" id="chordValue"></span></div>
+                        <div class="choices" id="chords"></div>
+                        <div class="keys" id="keys"></div>
+                        <div class="ways" id="ways"></div>
+                    </div>
                 </div>
 
-                <div class="control">
-                    <div class="control-head"><label class="label" for="reverb">Reverb</label><span class="value" id="reverbValue"></span></div>
-                    <input type="range" id="reverb" min="0" max="100" step="1">
-                </div>
-
-                <div class="control">
-                    <div class="control-head"><label class="label" for="decay">Decay</label><span class="value" id="decayValue"></span></div>
-                    <input type="range" id="decay" min="0" max="100" step="0.5">
+                <div class="box">
+                    <div class="group">
+                        <div class="control-head with-button"><span class="label">Harmonics</span><button class="btn-small" id="harmonicsReset" aria-label="Reset the harmonics to 0">Reset</button></div>
+                        <div class="faders" id="faders"></div>
+                    </div>
                 </div>
             </div>
 
             <div class="column">
-                <div class="group">
-                    <div class="label">Direction</div>
-                    <div class="choices" id="directions"></div>
+                <div class="box">
+                    <div class="group">
+                        <div class="label">Direction</div>
+                        <div class="choices" id="directions"></div>
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head"><label class="label" for="speed">Speed</label><span class="value" id="speedValue"></span></div>
+                        <input type="range" id="speed" min="0" max="100" step="0.5">
+                    </div>
+
+                    <div class="group">
+                        <div class="label">Motion</div>
+                        <div class="choices" id="motions"></div>
+                    </div>
                 </div>
 
-                <div class="control">
-                    <div class="control-head"><label class="label" for="speed">Speed</label><span class="value" id="speedValue"></span></div>
-                    <input type="range" id="speed" min="0" max="100" step="0.5">
+                <div class="box">
+                    <div class="control">
+                        <div class="control-head"><label class="label" for="centre">Centre</label><span class="value" id="centreValue"></span></div>
+                        <input type="range" id="centre" min="1.7475" max="5.7475" step="0.01">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head"><label class="label" for="width">Width</label><span class="value" id="widthValue"></span></div>
+                        <input type="range" id="width" min="2" max="9" step="0.1">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head"><label class="label" for="stereo">Stereo</label><span class="value" id="stereoValue"></span></div>
+                        <input type="range" id="stereo" min="0" max="100" step="1">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head"><label class="label" for="volume">Volume</label><span class="value" id="volumeValue"></span></div>
+                        <input type="range" id="volume" min="0" max="100" step="1">
+                    </div>
                 </div>
 
-                <div class="group">
-                    <div class="label">Motion</div>
-                    <div class="choices" id="motions"></div>
-                </div>
+                <div class="box">
+                    <div class="control-head with-button"><span class="label">Reverb</span><button class="btn-small" id="bypass" aria-label="Bypass the reverb" aria-pressed="false">Bypass</button></div>
 
-                <div class="control">
-                    <div class="control-head"><label class="label" for="centre">Centre</label><span class="value" id="centreValue"></span></div>
-                    <input type="range" id="centre" min="1.7475" max="5.7475" step="0.01">
-                </div>
+                    <div class="control">
+                        <div class="control-head"><label class="label" for="reverb">Amount</label><span class="value" id="reverbValue"></span></div>
+                        <input type="range" id="reverb" min="0" max="100" step="1" aria-label="Reverb amount">
+                    </div>
 
-                <div class="control">
-                    <div class="control-head"><label class="label" for="width">Width</label><span class="value" id="widthValue"></span></div>
-                    <input type="range" id="width" min="2" max="9" step="0.1">
+                    <div class="control">
+                        <div class="control-head"><label class="label" for="decay">Decay</label><span class="value" id="decayValue"></span></div>
+                        <input type="range" id="decay" min="0" max="100" step="0.5">
+                    </div>
                 </div>
-
-                <div class="control">
-                    <div class="control-head"><label class="label" for="stereo">Stereo</label><span class="value" id="stereoValue"></span></div>
-                    <input type="range" id="stereo" min="0" max="100" step="1">
-                </div>
-
-                <div class="control">
-                    <div class="control-head"><label class="label" for="volume">Volume</label><span class="value" id="volumeValue"></span></div>
-                    <input type="range" id="volume" min="0" max="100" step="1">
-                </div>
-
-                <button class="btn" id="home">Back to start</button>
             </div>
         </div>
     </main>
@@ -1230,8 +1318,8 @@
         const CHORDS = {
             'Single': [0],
             '5th': [0, 7],
-            'Major': [0, 4, 7],
-            'Minor': [0, 3, 7],
+            'Maj': [0, 4, 7],
+            'Min': [0, 3, 7],
             'Dim': [0, 3, 6],
             'Aug': [0, 4, 8]
         };
@@ -1245,6 +1333,9 @@
             'Minor': [0, 2, 3, 5, 7, 8, 10],
             'Pentatonic': [0, 2, 4, 7, 9]
         };
+
+        // Shown on the buttons; everything else, the saved user presets included, uses the full names
+        const SHORT = { 'Chromatic': 'Chr', 'Diatonic': 'Dia', 'Whole Tone': 'Tone', 'Major': 'Maj', 'Minor': 'Min', 'Pentatonic': 'Penta' };
 
         const DECAY = 56.5; // 4 s
         const CENTRE = 3.1975, WIDTH = 7; // 300 Hz, 7 octaves, unless a preset says otherwise
@@ -1285,6 +1376,7 @@
             centre: CENTRE,
             width: WIDTH,
             reverb: 0,
+            bypass: false, // the reverb is silent, its sliders stay where they are
             decay: DECAY,
             stereo: 50,
             volume: 50
@@ -1301,6 +1393,8 @@
 
         // The decay slider: from 0.5 s to 20 s
         const decaySeconds = () => 0.5 * Math.pow(40, state.decay / 100);
+
+        const heardReverb = () => state.bypass ? 0 : state.reverb;
 
         // The keys of the chord, as entered
         const chordKeys = () => state.notes.map(i => travel.key[i]);
@@ -1367,7 +1461,7 @@
         }
 
         function goals() {
-            const g = { centre: state.centre, width: state.width, speed: 1 / secondsPerOctave(), stereo: state.stereo / 100, volume: state.volume / 100, reverb: state.reverb / 100, decay: decaySeconds() };
+            const g = { centre: state.centre, width: state.width, speed: 1 / secondsPerOctave(), stereo: state.stereo / 100, volume: state.volume / 100, reverb: heardReverb() / 100, decay: decaySeconds() };
             state.harmonics.forEach((h, i) => { g['h' + (i + 2)] = h / 100; });
             return g;
         }
@@ -1421,7 +1515,7 @@
                 ringing = false;
                 master.gain.setTargetAtTime(0, audioContext.currentTime, 0.03);
                 sleepTimer = setTimeout(() => { if (!isPlaying) audioContext.suspend(); }, 300);
-            }, state.reverb > 0 ? decaySeconds() * 1200 : 100);
+            }, heardReverb() > 0 ? decaySeconds() * 1200 : 100);
         }
 
         function togglePlay() {
@@ -1522,32 +1616,80 @@
             showControls();
         }
 
-        function backToStart() {
-            act('home');
-            // Two notes entered on the same key would now be one
-            state.notes.filter((i, k) => state.notes.findIndex(n => travel.key[n] === travel.key[i]) < k).forEach(i => {
-                state.notes.splice(state.notes.indexOf(i), 1);
-                act('leave', i);
-            });
-            showNotes();
-        }
-
-        function setPreset(name) {
-            const p = PRESETS[name];
+        function setPreset(p) {
             state.motion = p.motion;
             state.speed = p.speed;
             state.harmonics = p.harmonics ? p.harmonics.slice() : [0, 0, 0, 0, 0];
-            state.centre = p.centre || CENTRE;
-            state.width = p.width || WIDTH;
-            state.reverb = p.reverb || 0;
-            state.decay = p.decay || DECAY;
-            state.stereo = p.stereo || 50;
+            state.centre = p.centre ?? CENTRE;
+            state.width = p.width ?? WIDTH;
+            state.reverb = p.reverb ?? 0;
+            state.bypass = p.bypass ?? false;
+            state.decay = p.decay ?? DECAY;
+            state.stereo = p.stereo ?? 50;
             state.direction = p.direction;
             send({ direction: p.direction });
             sendGoals();
             act('home');
             setNotes(p.notes, p.ways);
             showControls();
+        }
+
+        // ---------- User presets: three slots, kept in this browser ----------
+
+        let activeSlot = null, saving = false; // saving: Save is pressed and waits for a slot
+
+        const slotKey = n => 'shepardtone_slot_' + n;
+
+        function readSlot(n) {
+            try {
+                const p = JSON.parse(localStorage.getItem(slotKey(n)));
+                return p && Array.isArray(p.notes) && Array.isArray(p.ways) && p.motion in MOTIONS ? p : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // The settings as a preset. The chord is the one the keyboard shows, each degree once; the volume is left out.
+        function currentPreset() {
+            const notes = state.notes.filter((i, k) => state.notes.findIndex(n => shownKeys[n] === shownKeys[i]) === k);
+            return {
+                notes: notes.map(i => shownKeys[i]), ways: notes.map(i => travel.way[i]), direction: state.direction,
+                speed: state.speed, motion: state.motion, centre: state.centre, width: state.width,
+                harmonics: state.harmonics.slice(), reverb: state.reverb, bypass: state.bypass, decay: state.decay, stereo: state.stereo
+            };
+        }
+
+        function pressSlot(n) {
+            if (saving) {
+                saving = false;
+                try {
+                    localStorage.setItem(slotKey(n), JSON.stringify(currentPreset()));
+                    activeSlot = n;
+                } catch (e) {
+                    $('message').textContent = 'This browser does not let the page save presets.';
+                    $('message').hidden = false;
+                }
+                showSlots();
+                return;
+            }
+            const p = readSlot(n);
+            if (!p) return;
+            setPreset(p);
+            activeSlot = n;
+            showSlots();
+            if (!isPlaying) startPlay();
+        }
+
+        function showSlots() {
+            [...$('slots').children].forEach((b, n) => {
+                const used = readSlot(n) !== null;
+                b.classList.toggle('used', used);
+                b.classList.toggle('active', n === activeSlot);
+                b.setAttribute('aria-pressed', String(n === activeSlot));
+                b.setAttribute('aria-label', 'User preset ' + (n + 1) + (used ? '' : ', empty'));
+            });
+            $('saveSlot').classList.toggle('waiting', saving);
+            $('saveSlot').setAttribute('aria-pressed', String(saving));
         }
 
         function turnByHand(d) {
@@ -1579,8 +1721,21 @@
         }
 
         addButtons('presets', Object.keys(PRESETS), name => {
-            setPreset(name);
+            setPreset(PRESETS[name]);
+            activeSlot = null;
+            showSlots();
             if (!isPlaying) startPlay();
+        });
+        [0, 1, 2].forEach(n => {
+            const b = document.createElement('button');
+            b.className = 'btn-small';
+            b.textContent = n + 1;
+            b.addEventListener('click', () => pressSlot(n));
+            $('slots').appendChild(b);
+        });
+        $('saveSlot').addEventListener('click', () => {
+            saving = !saving;
+            showSlots();
         });
         addButtons('chords', Object.keys(CHORDS), name => setNotes(CHORDS[name]));
         addButtons('directions', ['Up', 'Down'], name => setDirection(name === 'Up' ? 1 : -1));
@@ -1589,6 +1744,10 @@
             sendMotion();
             showControls();
         });
+        for (const b of $('motions').children) {
+            b.textContent = SHORT[b.dataset.name] || b.dataset.name;
+            b.setAttribute('aria-label', b.dataset.name);
+        }
         // Harmonics with their degree above the note
         [['2nd', 'VIII'], ['3rd', 'V'], ['4th', 'VIII'], ['5th', '≈III'], ['6th', 'V']].forEach(([name, degree], i) => {
             const box = document.createElement('div');
@@ -1606,13 +1765,17 @@
             });
         });
 
+        $('bypass').addEventListener('click', () => {
+            state.bypass = !state.bypass;
+            sendGoals();
+            showControls();
+        });
+
         $('harmonicsReset').addEventListener('click', () => {
             state.harmonics.fill(0);
             sendGoals();
             showControls();
         });
-
-        $('home').addEventListener('click', backToStart);
 
         function showControls() {
             const s = secondsPerOctave(), hz = LOW * Math.pow(2, state.centre);
@@ -1621,6 +1784,8 @@
             $('centreValue').textContent = hz.toFixed(0) + ' Hz';
             $('widthValue').textContent = state.width.toFixed(1) + ' octaves';
             $('reverbValue').textContent = state.reverb;
+            $('bypass').classList.toggle('active', state.bypass);
+            $('bypass').setAttribute('aria-pressed', String(state.bypass));
             $('decayValue').textContent = decaySeconds().toFixed(decaySeconds() < 10 ? 1 : 0) + ' s';
             $('stereoValue').textContent = state.stereo;
             $('volumeValue').textContent = state.volume;
@@ -1895,7 +2060,8 @@
             if (e.key === 'Escape' && !panel.hidden) setPanel(false);
         });
 
-        setPreset('Simply Endless');
+        showSlots();
+        setPreset(PRESETS['Simply Endless']);
     </script>
 </body>
 </html>
