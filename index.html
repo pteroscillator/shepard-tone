@@ -710,7 +710,7 @@
         <div class="panel-section credit">
             <div>
                 <p>by pteroscillator</p>
-                <p>v1.2.1</p>
+                <p>v1.2.2</p>
             </div>
         </div>
     </div>
@@ -1951,6 +1951,10 @@
                 return;
             }
             if (!samples[n]) return;
+            if (isPlaying && sampled && n === currentSlot()) { // the sample that is heard: back to the generator
+                setSampled(false);
+                return;
+            }
             current = samples[n];
             setSampled(true);
             if (!isPlaying) startPlay();
