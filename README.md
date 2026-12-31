@@ -10,6 +10,6 @@ The sound is calculated in the browser: sine waves with a few harmonics and a re
 
 A sound recorded with the microphone, up to 10 seconds, can take the place of the sine waves. Recordings stay in the browser and are never sent.
 
-Browsers tested: Firefox on macOS
+Browsers tested: Firefox on macOS, Safari on iPhone
 
 License: MIT, see `LICENSE`.
